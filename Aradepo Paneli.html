@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aradepo Paneli</title>
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#14202b;--mut:#5d6b78;--line:#d8dee4;--acc:#0f766e;--accfg:#fff;--warn:#b45309;--ok:#15803d;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171d;--card:#18222b;--ink:#e6ecf1;--mut:#93a1ad;--line:#2a3743;--acc:#2dd4bf;--accfg:#06201c;--warn:#fbbf24;--ok:#4ade80;color-scheme:dark}}
+*{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;max-width:720px;margin:0 auto;padding:12px 14px 40px}
+h1{font-size:20px;margin:6px 0 2px}
+p.sub{margin:0 0 12px;color:var(--mut);font-size:13px}
+nav{display:flex;gap:6px;margin-bottom:12px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:6px 0;z-index:5}
+nav{overflow-x:auto}nav button{flex:1 0 auto;white-space:nowrap;padding:10px 12px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;font:inherit;font-weight:600}
+nav button[aria-selected=true]{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mut{color:var(--mut);font-size:13px}
+.pill{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;border:1px solid currentColor}
+.s-Yeni{color:var(--warn)}.s-Kargoyaverildi{color:var(--ok)}.s-Etikethazır,.s-Paketlendi{color:var(--acc)}
+.btn{background:var(--acc);color:var(--accfg);border:0;border-radius:8px;padding:10px 14px;font-weight:600}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5}
+.bar{display:flex;gap:8px;margin-bottom:10px}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
+input,select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left}
+.log{font:12px/1.5 ui-monospace,Menlo,monospace;color:var(--mut);max-height:260px;overflow:auto}
+.log b{color:var(--acc)}
+.note{border-color:var(--acc);font-size:14px}.item{padding:6px 0;border-top:1px solid var(--line)}#etiket{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;overflow:auto;padding:16px;z-index:20}
+#etiket.acik{display:block}
+#etiket .tb{max-width:400px;margin:0 auto 10px;display:flex;gap:8px}
+#etiket .tb button{flex:1}
+.lbl{background:#fff;color:#000;max-width:400px;margin:0 auto;border:2px solid #000;padding:12px;font:14px/1.4 system-ui,sans-serif}
+.lbl .h{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:8px;font-weight:700;font-size:16px}
+.lbl small{display:block;font-size:12px;color:#333;margin-top:6px}
+.lbl .al{font-size:20px;font-weight:700;line-height:1.25}
+.lbl svg{display:block;width:100%;height:80px;margin:12px 0 4px}
+.lbl .tk{text-align:center;font:700 16px ui-monospace,Menlo,monospace;letter-spacing:1px}
+.lbl .ic{border-top:1px solid #000;margin-top:10px;padding-top:6px;font-size:13px}
+@media print{body>*:not(#etiket){display:none!important}#etiket{position:static;background:none;padding:0;overflow:visible}#etiket .tb{display:none}.lbl{max-width:none}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip,label.chip{display:flex;align-items:center;gap:6px;margin:0;padding:6px 10px;border:1px solid var(--line);border-radius:99px;font-size:14px;color:var(--ink)}.chip input{width:auto}
+.empty{text-align:center;color:var(--mut);padding:24px 8px}
+</style>
+</head>
+<body>
+<h1>Aradepo paneli</h1>
+<p class="sub">Müşterilerin pazaryerinde satış yapar, sana bildirim düşer, sen paketleyip kargolarsın.</p>
+<nav role="tablist" id="nav"></nav>
+<main id="view"></main>
+<div id="etiket" role="dialog" aria-label="Kargo etiketi"></div>
+<script>
+/* PAZARYERİ ADAPTÖRLERİ: gerçekte webhook/API ile gelen ham satış verisini ortak formata çevirir.
+   Demoda ham veriyi kendimiz üretiyoruz. Yeni pazaryeri = yeni nesne. */
+function onEk(a){return(a.toUpperCase().replace(/[^A-Z]/g,'')+'KR').slice(0,2)}
+function pazarYap(on,ad){return{ad,
+ demoHam(u,adet){const n=++sayac;return{ref:on+'-'+n,ad:isimler[n%5],sehir:sehirler[n%5],sku:u.barkod,adet,tutar:u.fiyat*adet}},
+ normalle(h){return{id:h.ref,alici:h.ad,sehir:h.sehir,kalemler:[{barkod:h.sku,adet:h.adet}],tutar:h.tutar}},
+ async takipYaz(id,no){return true}}}
+function kargoYap(ad,on){return{ad,async gonderiOlustur(o){return{takipNo:on+Math.floor(1e8+Math.random()*9e8)}}}}
+const pazaryerleri={},kargolar={};
+[['tr','Trendyol'],['hb','Hepsiburada'],['n11','N11'],['amz','Amazon TR'],['cs','Çiçeksepeti']].forEach(([k,a])=>pazaryerleri[k]=pazarYap(k.toUpperCase(),a));
+[['yk','Yurtiçi Kargo','YK'],['ar','Aras Kargo','AR'],['mng','MNG Kargo','MN'],['ptt','PTT Kargo','PT']].forEach(([k,a,p])=>kargolar[k]=kargoYap(a,p));
+const isimler=['Ayşe Yılmaz','Mert Kaya','Selin Demir','Can Öz','Elif Arslan'],sehirler=['İzmir','Ankara','Bursa','İstanbul','Konya'];
+let sayac=1000;
+const ab=(...k)=>Object.fromEntries(k.map(x=>[x,{aktif:true,anahtar:''}]));
+const S={sekme:'depo',canli:false,yeni:0,bildirim:'',msg:'',f:{},log:[],siparisler:[],
+ musteriler:[
+  {id:'c1',ad:'Moda Butik',tel:'',kargo:'yk',baglanti:ab('tr','hb','n11'),urunler:[{barkod:'869001',ad:'Termos 500 ml',fiyat:180,stok:40},{barkod:'869002',ad:'Çalışma lambası',fiyat:240,stok:25}]},
+  {id:'c2',ad:'Tekno Dükkan',tel:'',kargo:'ar',baglanti:ab('tr','hb','n11','amz','cs'),urunler:[{barkod:'869003',ad:'Kablosuz mouse',fiyat:320,stok:60}]}]};
+const kes=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const yaz=(k,m)=>{S.log.unshift('<b>'+k+'</b> '+m);S.log=S.log.slice(0,40)};
+const mus=id=>S.musteriler.find(m=>m.id===id);
+
+/* Satış anı: pazaryeri bildirir, adaptör ortak formata çevirir, depo paneline düşer, stok rezerve edilir. */
+function satisSimule(){
+ const adaylar=S.musteriler.filter(m=>m.urunler.length&&Object.values(m.baglanti).some(b=>b.aktif));
+ if(!adaylar.length){S.msg='Satış için ürünü ve aktif bağlantısı olan müşteri yok.';return false}
+ const m=adaylar[Math.floor(Math.random()*adaylar.length)];
+ const pk=Object.keys(m.baglanti).filter(k=>m.baglanti[k].aktif);const k=pk[Math.floor(Math.random()*pk.length)];
+ const u=m.urunler[Math.floor(Math.random()*m.urunler.length)];
+ const adet=1+Math.floor(Math.random()*2);
+ const o=pazaryerleri[k].normalle(pazaryerleri[k].demoHam(u,adet));
+ Object.assign(o,{kaynak:k,musteriId:m.id,durum:'Yeni',kalemler:o.kalemler.map(x=>({...x,ad:u.ad}))});
+ S.siparisler.unshift(o);S.yeni++;
+ S.bildirim=m.ad+': '+o.id+' satıldı ('+u.ad+' × '+adet+') — '+pazaryerleri[k].ad;
+ yaz(pazaryerleri[k].ad,m.ad+' için '+o.id+' satışı bildirildi');
+ document.title='('+S.yeni+') Aradepo';
+ return true}
+async function etiketOlustur(id){
+ const o=S.siparisler.find(x=>x.id===id),m=mus(o.musteriId),k=kargolar[m.kargo];
+ const g=await k.gonderiOlustur(o);o.takipNo=g.takipNo;o.kargoAd=k.ad;o.durum='Etiket hazır';
+ yaz(k.ad,o.id+' gönderi kaydı açıldı, takip kodu: '+g.takipNo);
+ await pazaryerleri[o.kaynak].takipYaz(o.id,g.takipNo);yaz(pazaryerleri[o.kaynak].ad,o.id+' için takip kodu yazıldı');ciz();S.etiket=id;etiketCiz()}
+function ilerle(id,d){const o=S.siparisler.find(x=>x.id===id);o.durum=d;yaz('Depo',o.id+' → '+d)}
+function musteriEkle(){const a=(S.f.yeniM||'').trim();if(!a){S.msg='Müşteri adı yaz.';return}
+ const b={};(S.f.secili||[]).forEach(k=>b[k]={aktif:true,anahtar:''});
+ S.musteriler.push({id:'c'+Date.now(),ad:a,tel:(S.f.yeniT||'').trim(),kargo:S.f.yeniK||Object.keys(kargolar)[0],baglanti:b,urunler:[]});
+ yaz('Müşteri',a+' eklendi, '+Object.keys(b).length+' pazaryeri bağlı');S.f.yeniM=S.f.yeniT=S.f.yeniK='';S.f.secili=[];S.sekme='musteri';S.msg=a+' eklendi. Ürünlerini aşağıdaki “Depoya ürün kabul” bölümünden girebilirsin.'}
+function kargoEkle(){const a=(S.f.yKargo||'').trim();if(!a){S.msg='Kargo firması adı yaz.';return}
+ if(Object.values(kargolar).some(k=>k.ad.toLowerCase()===a.toLowerCase())){S.msg='Bu kargo firması zaten var.';return}
+ kargolar['k'+Date.now()]=kargoYap(a,onEk(a));S.f.yKargo='';S.msg=a+' eklendi. Müşteri kartlarındaki kargo listesinde görünür.';yaz('Ayarlar','Kargo firması eklendi: '+a)}
+function pazarEkle(){const a=(S.f.yPazar||'').trim();if(!a){S.msg='Pazaryeri adı yaz.';return}
+ if(Object.values(pazaryerleri).some(k=>k.ad.toLowerCase()===a.toLowerCase())){S.msg='Bu pazaryeri zaten var.';return}
+ pazaryerleri['p'+Date.now()]=pazarYap(onEk(a),a);S.f.yPazar='';S.msg=a+' eklendi. Müşteri kartlarından açabilirsin.';yaz('Ayarlar','Pazaryeri eklendi: '+a)}
+function urunEkle(){const m=mus(S.f.uM||S.musteriler[0]?.id),ad=(S.f.uAd||'').trim(),fi=+S.f.uFiyat,st=+S.f.uStok;
+ if(!m||!ad||!(fi>0)||!(st>0)){S.msg='Müşteri, ürün adı, fiyat ve adet gerekli.';return}
+ m.urunler.push({barkod:'869'+String(++sayac).slice(-3)+Math.floor(Math.random()*90+10),ad,fiyat:fi,stok:st});S.f.uAd=S.f.uFiyat=S.f.uStok='';S.msg='Ürün depoya eklendi.'}
+
+const bek=(c,b)=>S.siparisler.filter(o=>o.musteriId===c&&o.durum!=='Kargoya verildi').reduce((t,o)=>t+o.kalemler.filter(k=>k.barkod===b).reduce((x,k)=>x+k.adet,0),0);
+const C128="212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112".split(" ");
+function barkod(t){
+ const v=[104];for(const ch of t)v.push(ch.charCodeAt(0)-32);
+ let c=104;for(let i=1;i<v.length;i++)c+=v[i]*i;v.push(c%103,106);
+ let x=10,r='';
+ v.forEach(i=>{[...C128[i]].forEach((w,j)=>{w=+w;if(j%2===0)r+='<rect x="'+x+'" y="0" width="'+w+'" height="60" fill="#000"/>';x+=w})});
+ return '<svg viewBox="0 0 '+(x+10)+' 60" preserveAspectRatio="none" role="img" aria-label="Barkod '+t+'">'+r+'</svg>'}
+function etiketCiz(){
+ const e=document.getElementById('etiket');
+ if(!S.etiket){e.className='';e.innerHTML='';return}
+ const o=S.siparisler.find(x=>x.id===S.etiket),m=mus(o.musteriId);
+ e.className='acik';
+ e.innerHTML='<div class="tb"><button class="btn" data-yaz="1">Yazdır</button><button class="btn alt" style="background:var(--card)" data-kapat="1">Kapat</button></div>'+
+ '<div class="lbl"><div class="h"><span>'+kes(o.kargoAd)+'</span><span>'+kes(o.id)+'</span></div>'+
+ '<small>Alıcı</small><div class="al">'+kes(o.alici)+'<br>'+kes(o.sehir)+'</div>'+
+ '<small>Gönderici</small><div>'+kes(m.ad)+'</div>'+barkod(o.takipNo)+'<div class="tk">'+kes(o.takipNo)+'</div>'+
+ '<div class="ic">İçerik: '+o.kalemler.map(k=>kes(k.ad)+' × '+k.adet).join(', ')+'<br>Kaynak: '+kes(pazaryerleri[o.kaynak].ad)+'</div></div>'}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.etiket){S.etiket=null;etiketCiz()}});
+const sekmeler=[['depo','Depo'],['musteri','Müşteriler'],['yeni','Yeni müşteri'],['ayar','Ayarlar'],['kayit','Kayıt']];
+const inp=(f,ph,t)=>'<input data-f="'+f+'" type="'+(t||'text')+'" placeholder="'+ph+'" value="'+kes(S.f[f]||'')+'">';
+function ciz(sadeceNav){
+ document.getElementById('nav').innerHTML=sekmeler.map(([k,a])=>'<button role="tab" aria-selected="'+(S.sekme===k)+'" data-t="'+k+'">'+a+(k==='depo'&&S.yeni?' ('+S.yeni+')':'')+'</button>').join('');
+ if(sadeceNav)return;
+ const v=document.getElementById('view');const msg=S.msg?'<div class="card note">'+kes(S.msg)+'</div>':'';
+ if(S.sekme==='depo'){
+  v.innerHTML=(S.bildirim?'<div class="card note" role="status"><strong>Yeni satış</strong><br>'+kes(S.bildirim)+'</div>':'')+msg+
+  '<div class="bar"><button class="btn" data-sim="1">Satış simüle et</button><button class="btn alt" data-live="1">'+(S.canli?'Canlı bildirim: açık':'Canlı bildirim: kapalı')+'</button></div><p class="mut" style="margin-top:0">Gerçekte bu satışlar pazaryerinden kendiliğinden gelir; demo için buradan üretiyoruz.</p>'+
+  (S.siparisler.length?S.siparisler.map(o=>{const m=mus(o.musteriId);return'<div class="card"><div class="row"><strong>'+o.id+' · '+kes(m.ad)+'</strong><span class="pill s-'+o.durum.replace(/ /g,'')+'">'+o.durum+'</span></div><div>Alıcı: '+kes(o.alici)+', '+kes(o.sehir)+'</div><div class="mut">'+o.kalemler.map(k=>kes(k.ad)+' × '+k.adet).join(', ')+' · '+o.tutar+' TL · '+kes(pazaryerleri[o.kaynak].ad)+'</div>'+
+   (o.durum==='Yeni'?'<div style="margin-top:8px"><button class="btn" data-p="'+o.id+'">Etiket oluştur</button></div>':'<div class="mut" style="margin-top:6px">'+kes(o.kargoAd)+' · Takip: '+kes(o.takipNo)+'</div><div style="margin-top:8px"><button class="btn alt" data-et="'+o.id+'">Etiketi göster ve yazdır</button></div>'+(o.durum==='Etiket hazır'?'<div style="margin-top:8px"><button class="btn" data-pk="'+o.id+'">Paketledim</button></div>':'')+(o.durum==='Paketlendi'?'<div style="margin-top:8px"><button class="btn" data-kv="'+o.id+'">Kargoya verildi</button></div>':''))+'</div>'}).join(''):'<div class="empty">Henüz satış yok. Müşterilerin pazaryerinde satış yaptığında burada görünür.</div>');
+ }else if(S.sekme==='musteri'){
+  v.innerHTML=msg+'<p class="mut">Stok adedini kutuya yazın, kutudan çıkınca kaydedilir. Satışlar stoğu kendiliğinden düşürmez; “bekleyen”, henüz kargoya verilmemiş sipariş adedidir.</p>'+S.musteriler.map(m=>'<div class="card"><strong>'+kes(m.ad)+'</strong>'+(m.tel?' <span class="mut">'+kes(m.tel)+'</span>':'')+
+   '<div class="tbl"><table>'+(m.urunler.length?m.urunler.map(u=>'<tr><td>'+kes(u.ad)+'<div class="mut">'+u.barkod+(bek(m.id,u.barkod)?' · bekleyen: '+bek(m.id,u.barkod):'')+'</div></td><td style="width:92px"><input type="number" min="0" data-sk="'+m.id+'|'+u.barkod+'" value="'+u.stok+'" aria-label="Stok adedi"></td></tr>').join(''):'<tr><td class="mut">Depoda ürünü yok.</td></tr>')+'</table></div>'+
+   '<label>Satış yaptığı pazaryerleri ('+Object.values(m.baglanti).filter(b=>b.aktif).length+')</label><div class="chips">'+Object.keys(pazaryerleri).map(k=>'<label class="chip"><input type="checkbox" data-a="'+m.id+'|'+k+'"'+(m.baglanti[k]&&m.baglanti[k].aktif?' checked':'')+'>'+kes(pazaryerleri[k].ad)+'</label>').join('')+'</div>'+Object.keys(m.baglanti).filter(k=>m.baglanti[k].aktif&&pazaryerleri[k]).map(k=>'<label>'+kes(pazaryerleri[k].ad)+' API anahtarı</label><input data-key="'+m.id+'|'+k+'" value="'+kes(m.baglanti[k].anahtar)+'" placeholder="Satıcı hesabından alınan anahtar">').join('')+
+   '<label>Kargo firması</label><select data-kargo="'+m.id+'">'+Object.entries(kargolar).map(([k,c])=>'<option value="'+k+'"'+(m.kargo===k?' selected':'')+'>'+c.ad+'</option>').join('')+'</select></div>').join('')+
+  
+  '<div class="card"><strong>Depoya ürün kabul</strong><label>Müşteri</label><select data-um="1">'+S.musteriler.map(m=>'<option value="'+m.id+'"'+(S.f.uM===m.id?' selected':'')+'>'+kes(m.ad)+'</option>').join('')+'</select><label>Ürün adı</label>'+inp('uAd','Ürün adı')+'<label>Satış fiyatı (TL)</label>'+inp('uFiyat','0','number')+'<label>Gelen adet</label>'+inp('uStok','0','number')+'<div style="margin-top:8px"><button class="btn" data-uek="1">Depoya al</button></div></div>';
+ }else if(S.sekme==='yeni'){
+  v.innerHTML=msg+'<div class="card"><strong>Yeni müşteri</strong><label>Müşteri / mağaza adı</label>'+inp('yeniM','Örn. Moda Butik')+'<label>Telefon</label>'+inp('yeniT','05xx xxx xx xx','tel')+'<label>Satış yaptığı pazaryerleri</label><div class="chips">'+Object.keys(pazaryerleri).map(k=>'<label class="chip"><input type="checkbox" data-sec="'+k+'"'+((S.f.secili||[]).includes(k)?' checked':'')+'>'+kes(pazaryerleri[k].ad)+'</label>').join('')+'</div><label>Varsayılan kargo firması</label><select data-yk="1">'+Object.entries(kargolar).map(([k,c])=>'<option value="'+k+'"'+(S.f.yeniK===k?' selected':'')+'>'+kes(c.ad)+'</option>').join('')+'</select><div style="margin-top:10px"><button class="btn" data-mek="1">Müşteriyi ekle</button></div></div>';
+ }else if(S.sekme==='ayar'){
+  v.innerHTML=msg+'<div class="card"><strong>Kargo firmaları ('+Object.keys(kargolar).length+')</strong><div class="chips" style="margin:8px 0">'+Object.values(kargolar).map(c=>'<span class="chip">'+kes(c.ad)+'</span>').join('')+'</div>'+inp('yKargo','Yeni kargo firması adı')+'<div style="margin-top:8px"><button class="btn" data-ke="1">Kargo firması ekle</button></div></div>'+
+  '<div class="card"><strong>Pazaryerleri ('+Object.keys(pazaryerleri).length+')</strong><div class="chips" style="margin:8px 0">'+Object.values(pazaryerleri).map(c=>'<span class="chip">'+kes(c.ad)+'</span>').join('')+'</div>'+inp('yPazar','Yeni pazaryeri adı')+'<div style="margin-top:8px"><button class="btn" data-pe="1">Pazaryeri ekle</button></div></div>'+
+  '<p class="mut">Bu demoda tüm firmalar sahte bağlantıyla çalışır. Gerçek sunucuda her firma için kendi API adaptörü yazılır; eklenen firma bu listeye otomatik girer.</p>';
+ }else v.innerHTML='<div class="card log">'+(S.log.length?S.log.map(l=>'<div>'+l+'</div>').join(''):'Henüz işlem yok.')+'</div>';
+}
+let zaman=null;
+document.addEventListener('click',e=>{const d=e.target.closest('button');if(!d)return;const q=d.dataset;
+ if(q.t){S.sekme=q.t;S.msg='';if(q.t==='depo'){S.yeni=0;S.bildirim='';document.title='Aradepo paneli'}}
+ else if(q.sim){S.msg='';if(!satisSimule())S.bildirim=''}
+ else if(q.live){S.canli=!S.canli;clearInterval(zaman);if(S.canli)zaman=setInterval(()=>{if(satisSimule())ciz(S.sekme!=='depo')},8000)}
+ else if(q.p){d.disabled=true;etiketOlustur(q.p);return}else if(q.pk)ilerle(q.pk,'Paketlendi');else if(q.kv)ilerle(q.kv,'Kargoya verildi')
+ else if(q.et){S.etiket=q.et;etiketCiz();return}else if(q.kapat){S.etiket=null;etiketCiz();return}else if(q.yaz){try{window.print()}catch(x){}return}
+ else if(q.ke)kargoEkle();else if(q.pe)pazarEkle();else if(q.mek)musteriEkle();else if(q.uek)urunEkle();else return;
+ ciz()});
+document.addEventListener('input',e=>{const d=e.target.dataset;if(d.f)S.f[d.f]=e.target.value;if(d.key){const[c,k]=d.key.split('|');mus(c).baglanti[k].anahtar=e.target.value}});
+document.addEventListener('change',e=>{const d=e.target.dataset;
+ if(d.sk){const[c,b]=d.sk.split('|');const u=mus(c).urunler.find(x=>x.barkod===b);const n=Math.max(0,parseInt(e.target.value)||0);u.stok=n;e.target.value=n;yaz('Stok','Elle güncellendi: '+u.ad+' → '+n)}
+ if(d.kargo)mus(d.kargo).kargo=e.target.value;if(d.um)S.f.uM=e.target.value;
+ if(d.a){const[c,k]=d.a.split('|');(mus(c).baglanti[k]=mus(c).baglanti[k]||{aktif:false,anahtar:''}).aktif=e.target.checked;yaz('Bağlantı',mus(c).ad+' / '+pazaryerleri[k].ad+(e.target.checked?' açıldı':' kapatıldı'));ciz()}
+ if(d.sec){const a=S.f.secili=S.f.secili||[],i=a.indexOf(d.sec);if(e.target.checked){if(i<0)a.push(d.sec)}else if(i>=0)a.splice(i,1)}
+ if(d.yk)S.f.yeniK=e.target.value});
+ciz();
+</script>
+</body>
+</html>
